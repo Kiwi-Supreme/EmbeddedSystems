@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Helmet Safety Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="phone-frame">
+      <div class="app-surface">
+        <header class="hero">
+          <div class="hero__eyebrow">
+            <span class="dot dot--live"></span>
+            Smart Helmet Live Demo
+          </div>
+          <div class="hero__content">
+            <div>
+              <p class="label">Driver</p>
+              <h1 id="driverName">Arjun Rao</h1>
+            </div>
+            <div class="vehicle-chip" id="vehicleId">KA-05-MH-2217</div>
+          </div>
+          <p class="hero__summary" id="systemSummary">
+            All systems normal. Helmet secured and ride conditions safe.
+          </p>
+        </header>
+
+        <main class="content">
+          <section class="card card--status">
+            <div class="section-title">
+              <h2>Rider Monitoring</h2>
+              <span class="badge" id="connectionBadge">Simulation Mode</span>
+            </div>
+            <div class="status-grid">
+              <article class="status-tile" data-state="safe" id="helmetTile">
+                <p>Helmet Status</p>
+                <strong id="helmetStatus">Worn</strong>
+              </article>
+              <article class="status-tile" data-state="safe" id="alcoholTile">
+                <p>Alcohol Status</p>
+                <strong id="alcoholStatus">Safe</strong>
+              </article>
+              <article class="status-tile" data-state="safe" id="rideTile">
+                <p>Ride Status</p>
+                <strong id="rideStatus">Safe</strong>
+              </article>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title">
+              <h2>Live Map</h2>
+              <div class="map-actions">
+                <button class="ghost-btn ghost-btn--compact" id="usePhoneGpsBtn" type="button">Use Phone GPS</button>
+                <span class="timestamp" id="lastUpdated">Waiting for location...</span>
+              </div>
+            </div>
+            <div id="map" class="map"></div>
+            <div class="location-readout">
+              <div>
+                <p>Latitude</p>
+                <strong id="latitudeValue">12.9716</strong>
+              </div>
+              <div>
+                <p>Longitude</p>
+                <strong id="longitudeValue">77.5946</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title">
+              <h2>Nearest Hospitals</h2>
+              <button class="ghost-btn" id="refreshHospitalsBtn" type="button">Refresh</button>
+            </div>
+            <div class="hospital-highlight" id="hospitalHighlight">
+              Looking for the closest hospital near the rider...
+            </div>
+            <div class="hospital-list" id="hospitalList"></div>
+          </section>
+
+          <section class="card card--info">
+            <div class="section-title">
+              <h2>Demo Contacts</h2>
+              <span class="badge badge--soft">Mock Data</span>
+            </div>
+            <div class="info-grid">
+              <article>
+                <p>Driver</p>
+                <strong>Arjun Rao</strong>
+                <span>+91 98765 43210</span>
+              </article>
+              <article>
+                <p>Customer</p>
+                <strong>Priya Nair</strong>
+                <span>MG Road, Bengaluru</span>
+              </article>
+              <article>
+                <p>Emergency Contact</p>
+                <strong>Ramesh Rao</strong>
+                <span>+91 90000 11223</span>
+              </article>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-title">
+              <h2>ESP32 Input</h2>
+              <span class="badge badge--outline">HTTP / WebSocket</span>
+            </div>
+            <p class="helper-text">
+              The demo can run with built-in simulation or listen for live JSON payloads from your ESP32.
+            </p>
+            <div class="connection-panel">
+              <label>
+                Connection Type
+                <select id="connectionType">
+                  <option value="simulation">Simulation</option>
+                  <option value="http">HTTP Polling</option>
+                  <option value="websocket">WebSocket</option>
+                </select>
+              </label>
+              <label>
+                Endpoint / URL
+                <input id="endpointInput" type="text" placeholder="http://192.168.4.1/data or ws://192.168.4.1/ws">
+              </label>
+            </div>
+            <div class="button-row">
+              <button class="primary-btn" id="connectBtn" type="button">Connect</button>
+              <button class="ghost-btn" id="simulateCrashBtn" type="button">Simulate Crash</button>
+              <button class="ghost-btn" id="simulateWarningBtn" type="button">Toggle Warning</button>
+            </div>
+            <pre class="data-preview" id="dataPreview"></pre>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="crash-overlay hidden" id="crashOverlay" role="alertdialog" aria-modal="true">
+    <div class="crash-card">
+      <div class="crash-card__signal">Emergency Response</div>
+      <h2>Crash Detected!</h2>
+      <p class="crash-card__copy">
+        The smart helmet reported a possible accident. Share the rider location and call for help immediately.
+      </p>
+      <div class="crash-meta">
+        <div>
+          <span>Coordinates</span>
+          <strong id="crashCoordinates">12.9716, 77.5946</strong>
+        </div>
+        <div>
+          <span>Timestamp</span>
+          <strong id="crashTimestamp">--</strong>
+        </div>
+      </div>
+      <div class="button-row button-row--stack">
+        <button class="primary-btn primary-btn--danger" id="callContactBtn" type="button">Call Emergency Contact</button>
+        <button class="ghost-btn ghost-btn--light" id="shareLocationBtn" type="button">Share Location</button>
+        <button class="ghost-btn ghost-btn--light" id="dismissCrashBtn" type="button">Dismiss Demo Alert</button>
+      </div>
+      <p class="crash-footer" id="emergencyMessage"></p>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="./script.js"></script>
+</body>
+</html>
